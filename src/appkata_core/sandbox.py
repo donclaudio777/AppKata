@@ -356,6 +356,8 @@ WHAT_CHANGES, GROUP_ADDS, GROUP_REMOVES = "label.sandbox-what-changes", "label.s
 # ...of the chips that say which media players' names a set with Media keys can take (summary_chips), and of the
 # settings a line names (describe)
 CHIP_EVERY_PLAYER, CHIP_PLAYER = "label.sandbox-every-media-player-name", "label.sandbox-media-player-name"
+# ...and of the chip of each sound grant: play alone, record alone, and both (summary_chips, _sound_chip)
+CHIP_SOUND_PLAY, CHIP_SOUND_RECORD, CHIP_SOUND_BOTH = "label.sandbox-sound-play", "label.sandbox-sound-record", "label.sandbox-sound-play-record"
 SETTINGS, SETTINGS_WITHOUT, SETTINGS_WITH = "question.sandbox-settings", "question.sandbox-settings-without", "question.sandbox-settings-with"
 SETTINGS_WITHOUT_WITH = "question.sandbox-settings-without-with"
 
@@ -371,9 +373,10 @@ def difference_chips(other: dict, answer: dict, apps_root: str | None = None, ow
 
     The chips are of what a set gives: the card's chips that say something is absent ("No network", "No XWayland",
     "No folder yet") are never in a group, where "Adds: No network" would read as a grant. Every grant has a chip on
-    the card (X11 apps and the media player's name too), so every change is one of the card's own chips; a sound
-    grant that changes under a chip that stays is that chip. Both lists are empty exactly where :func:`differs`
-    says the two run alike."""
+    the card (X11 apps and the media player's name too), so every change is one of the card's own chips. A set that
+    gives a sound grant the other doesn't has its own sound chip in its group (each of the three sound grants has
+    its own words, :func:`_sound_chip`), and one that only gives less has none: "Removes" then holds the other's.
+    Both lists are empty exactly where :func:`differs` says the two run alike."""
     a, b = normalize(other), normalize(answer)
     adds, removes = [], []
     if a["level"] != b["level"]:
@@ -399,6 +402,20 @@ def difference_chips(other: dict, answer: dict, apps_root: str | None = None, ow
     adds += given(b, a)
     removes += given(a, b)
     return adds, removes
+
+
+def _sound_chip(sound: set) -> list | None:
+    """The chip of a set's sound grant, None with none. Each of the three grants has its own words, since
+    :func:`differs` tells them apart: record alone and play with record were both "Sound and microphone" (the owner's
+    walk thru of Jan 2: no difference between two sets is invisible on the cards). Any sound grant binds the
+    PipeWire and Pulse sockets, and neither stops a client from recording or from playing (R17.8), so a grant of one
+    alone says plainly that the other comes with it: play alone as a warning, not as protection it isn't."""
+    from .wording import say
+    if not sound:
+        return None
+    if "record" not in sound:
+        return [say(CHIP_SOUND_PLAY), "play", "warn"]
+    return [say(CHIP_SOUND_BOTH), "play", "track"] if "play" in sound else [say(CHIP_SOUND_RECORD), "play", "track"]
 
 
 def _player_chip(name: str | None) -> list:
@@ -1289,7 +1306,7 @@ def summary_chips(gs: dict, apps_root: str | None = None, template: str | None =
 
     Every grant has a chip, so two sets that run differently never show the same chips (the owner's decision, Jan 1:
     X11 apps, which the card said only by its absence, and the media player's name, which it didn't say, have chips
-    wherever a set is shown)."""
+    wherever a set is shown; and Jan 2: each sound grant has its own, :func:`_sound_chip`)."""
     gs = normalize(gs)
     if gs["level"] == "off":
         return [["No sandbox", "ban", "warn"]]
@@ -1307,12 +1324,8 @@ def summary_chips(gs: dict, apps_root: str | None = None, template: str | None =
             continue
         out.append([nice + ("" if mode == "rw" else " · read-only"), "folder", "track"])
     out.append(["Network", "globe", "track"] if gs["network"] else ["No network", "ban", "track"])
-    # Any sound grant binds the PipeWire/Pulse sockets, and neither stops a client from recording
-    # (R17.8): play-only is said plainly, not shown as protection it isn't.
-    if "record" in gs["sound"]:
-        out.append(["Sound and microphone", "play", "track"])
-    elif gs["sound"]:
-        out.append(["Sound · can also record", "play", "warn"])
+    if sound := _sound_chip(gs["sound"]):
+        out.append(sound)
     for d in sorted(gs["devices"]):                 # (X11 apps by the Sandbox dialog's name for it)
         lab, ic = _DEVICE_CHIP.get(d, (DEVICE_LABELS.get(d, d.title()), "panel"))
         out.append([lab, ic, "track"])

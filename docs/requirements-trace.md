@@ -217,6 +217,7 @@ differ from its list (review 3, harness B).
 | R17.8 | Audio reaches the app through the session manager | harness:wayland, claim |
 | R17.8 | The grant is split into play and record | test_play_only_sound_is_not_shown_as_blocking_the_microphone |
 | R17.8 | PipeWire and WirePlumber let a sandboxed client record | harness:wayland, claim |
+| R17.8 | Each of the three grants has its own chip | test_what_changes_is_the_cards_chips_and_every_grant_has_one_wherever_a_set_is_shown, test_play_only_sound_is_not_shown_as_blocking_the_microphone |
 | R17.8 | The camera grant binds the V4L2 devices (/dev/video* | test_the_camera_grant_binds_the_video_devices, test_the_portals_answer_a_sandboxed_app_as_a_host_caller |
 | R17.9 | Display and the session warning. | statement |
 | R17.9 | The Wayland socket is bound on a Wayland | test_wayland_display_reaches_the_app, test_x11_display_reaches_the_app |

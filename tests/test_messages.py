@@ -141,7 +141,8 @@ def test_every_code_has_its_words_in_the_one_table_and_the_table_holds_nothing_n
         "label.sandbox-current": set(), "label.sandbox-trust-recommends": {"trust"}, "label.sandbox-other-recommends-stricter": {"other"},
         "label.sandbox-others-recommend-stricter": set(), "label.sandbox-what-changes": set(),
         "label.sandbox-adds": set(), "label.sandbox-removes": set(), "label.sandbox-every-media-player-name": set(),
-        "label.sandbox-media-player-name": {"name"}}
+        "label.sandbox-media-player-name": {"name"}, "label.sandbox-sound-play": set(), "label.sandbox-sound-record": set(),
+        "label.sandbox-sound-play-record": set()}
     assert [code for code in wording.TABLE if code.startswith("label.sandbox-")] == sorted(chooser.values(), key=list(wording.TABLE).index)
     assert [wording.say(sandbox.CARD_CURRENT), wording.say(sandbox.CARD_TRUST, trust="<b>Desk</b>"), wording.say(sandbox.CARD_OTHER_STRICTER, other="Careful"),
             wording.say(sandbox.CARD_OTHERS_STRICTER), wording.say(sandbox.WHAT_CHANGES)] == [

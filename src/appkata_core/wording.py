@@ -136,6 +136,11 @@ TABLE = {
     # chips are shown (sandbox.summary_chips)
     "label.sandbox-every-media-player-name": "Every media-player name",
     "label.sandbox-media-player-name": "Media-player name {name}",
+    # ...and the chip of each sound grant (R17.8): play alone, record alone, and both. The split isn't enforced, so
+    # a grant of one says the other comes with it.
+    "label.sandbox-sound-play": "Sound · can also record",
+    "label.sandbox-sound-record": "Microphone · can also play sound",
+    "label.sandbox-sound-play-record": "Sound and microphone",
     # What the install dialog's card of a channel that only other Trusts link says of them, once "Show additional
     # channels…" is clicked (R4.9.2, channels.recommended_by): {trust} the name of the Trust with the highest Score
     # among those that link it, {n} how many other Trusts link it too.

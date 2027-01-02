@@ -52,6 +52,7 @@ OVERRIDES = {
     "a folder under the install root": {"folders": {"+~/Apps/x": "rw"}},          # a custom root (round two, R9)
     "the default install root": {"folders": {"+~/bin/apps": "rw"}},                # unused when the root is custom
     "play": {"sound": ["play"]},
+    "record": {"sound": ["record"]},
     "play and record": {"sound": ["play", "record"]},
     "camera": {"devices": ["camera", "x11"]},
     "no x11": {"devices": []},
@@ -129,8 +130,9 @@ def test_the_launcher_the_chips_and_the_marker_agree_with_the_grant_set(fake_hom
     assert bound == {shlex.quote(os.path.expanduser(p)) for p in n["folders"] if p != "$cwd" and not sb.protected_folder(p, root)}
     # sound, devices, capabilities, the app folder
     assert ("pipewire-0" in text) is bool(n["sound"])
-    assert ("Sound and microphone" in chips) is ("record" in n["sound"])
-    assert ("Sound · can also record" in chips) is (bool(n["sound"]) and "record" not in n["sound"])
+    assert ("Sound and microphone" in chips) is (n["sound"] == {"play", "record"})
+    assert ("Microphone · can also play sound" in chips) is (n["sound"] == {"record"})
+    assert ("Sound · can also record" in chips) is (n["sound"] == {"play"})
     assert ("/dev/video" in text) is ("camera" in n["devices"]) and ("Camera" in chips) is ("camera" in n["devices"])
     assert ('[ -n "${DISPLAY:-}" ] && x11=1' in text) is ("x11" in n["devices"])
     for cap, args in sb.CAP_PROXY_ARGS.items():

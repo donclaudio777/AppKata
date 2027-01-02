@@ -2026,6 +2026,7 @@ def test_what_a_picked_trust_recommends_for_the_sandbox_is_offered_and_the_merge
 # group, a widening is always under "Adds", and no difference is invisible.
 def test_what_changes_is_the_cards_chips_and_every_grant_has_one_wherever_a_set_is_shown(be):
     import itertools
+    import reqdocs
     from appkata_core import wording
     root, own = be._app_options(URL).root, be._app_options(URL).own
     tpl = sb.resolve_template
@@ -2059,14 +2060,26 @@ def test_what_changes_is_the_cards_chips_and_every_grant_has_one_wherever_a_set_
     assert sb.difference_chips(other, named) == ([vlc], [mpv])
     assert sb.difference_chips(tpl("standard"), named)[0][-2:] == [["Media keys", "play", "track"], vlc]
     assert wording.say(sb.CHIP_PLAYER, name="<b>{x}") == "Media-player name <b>{x}" and wording.say(sb.GROUP_ADDS) == "Adds" and wording.say(sb.GROUP_REMOVES) == "Removes"
-    # a sound grant that changes under a chip that stays is that chip
-    record, both = {**tpl("standard"), "sound": {"record"}}, {**tpl("standard"), "sound": {"play", "record"}}
-    assert sb.summary(record)[2] == sb.summary(both)[2] == "Sound and microphone"
-    assert sb.difference_chips(record, both) == ([["Sound and microphone", "play", "track"]], [])
+    # each sound grant has its own chip (the owner's walk thru of Jan 2: record alone and play with record were both
+    # "Sound and microphone", though `differs` tells them apart), from codes, and a set that gives a sound grant the
+    # other doesn't has its chip in its group
+    play, record, both = ({**tpl("standard"), "sound": {"play"}}, {**tpl("standard"), "sound": {"record"}}, {**tpl("standard"), "sound": {"play", "record"}})
+    play_chip, record_chip, both_chip = (["Sound · can also record", "play", "warn"], ["Microphone · can also play sound", "play", "track"],
+                                         ["Sound and microphone", "play", "track"])
+    assert [sb.summary_chips(s)[2] for s in (play, record, both)] == [play_chip, record_chip, both_chip]
+    assert [wording.say(c) for c in (sb.CHIP_SOUND_PLAY, sb.CHIP_SOUND_RECORD, sb.CHIP_SOUND_BOTH)] == [play_chip[0], record_chip[0], both_chip[0]]
+    assert sb.differs(record, both) and sb.summary(record) != sb.summary(both)
+    assert sb.difference_chips(record, both) == ([both_chip], []) and sb.difference_chips(both, record) == ([], [both_chip])
+    assert sb.difference_chips(play, both) == ([both_chip], []) and sb.difference_chips(both, play) == ([], [both_chip])
+    assert sb.difference_chips(play, record) == ([record_chip], [play_chip]) and sb.difference_chips(record, play) == ([play_chip], [record_chip])
+    assert not [c for c in sb.summary(tpl("standard")) if "ound" in c or "icrophone" in c]           # (none without a sound grant)
+    assert ('Each of the three grants has its own chip wherever a set\'s chips are shown, "Sound · can also record" (play), "Microphone · can '
+            'also play sound" (record) and "Sound and microphone" (both), so no two sets that differ show the same chips.'
+            ) in " ".join(reqdocs.item("R17.8").split())
     # every pair of these sets: chips in a group exactly where the two run differently, what `changes` calls added
     # has a chip under Adds, no chip says an absence, and every chip of a group is the set's own chip on its card
     writes = {**tpl("developer"), "write_app": True}
-    sets = [tpl(n) for n in sb.TEMPLATE_ORDER] + [wide, tight, no_x11, record, both, named, other, writes, {"level": "off"}]
+    sets = [tpl(n) for n in sb.TEMPLATE_ORDER] + [wide, tight, no_x11, play, record, both, named, other, writes, {"level": "off"}]
     for a, b in itertools.product(sets, sets):
         adds, removes = sb.difference_chips(a, b, root, own)
         assert bool(adds or removes) == sb.differs(a, b), (a, b)
@@ -2075,9 +2088,8 @@ def test_what_changes_is_the_cards_chips_and_every_grant_has_one_wherever_a_set_
         assert [c for c in removes if c not in sb.summary_chips(a, root, None, own)] == [], (a, b)
         if "off" not in (sb.level_of(a), sb.level_of(b)):
             assert bool(sb.changes(a, b)[0]) <= bool(adds) and bool(sb.changes(a, b)[1]) <= bool(removes), (a, b)
-            # two sets that run differently never show the same chips, save for a sound grant under one chip
-            if sb.differs(a, b) and sb.normalize(a)["sound"] == sb.normalize(b)["sound"]:
-                assert sb.summary_chips(a, root, None, own) != sb.summary_chips(b, root, None, own), (a, b)
+        # two sets that `differs` tells apart never draw the same chips, on a card or anywhere a set is shown
+        assert (sb.summary_chips(a, root, None, own) != sb.summary_chips(b, root, None, own)) == sb.differs(a, b), (a, b)
 
 
 # ...and the dialog. The owner's walk thru of Jan 1, item 5: one "Sandbox settings" dialog of cards in place of the
