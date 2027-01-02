@@ -341,11 +341,21 @@ def test_the_channels_other_trusts_link_have_cards_of_their_own_apart_from_the_a
     [other] = ch.more_cards(KEEPASSXC, RELEASES)
     assert (other["channel"], other["value"], other["remote"], other["label"], other["linkedBy"], other["via"]) == ("flatpak", "org.example.Other", "flathub", "Flathub", "Kenji", "Kenji")
     assert other["linkedSays"] == "Recommended by Kenji"
-    # ...and one several Trusts link says how many, on its one card
+    # ...and one several Trusts link has one card, which names the one with the highest Score and how many others
+    # (the owner's walk thru of Jan 2): Kenji's 2 over Lee's 1, then Lee's 3 over Kenji's 2, then a third Trust (Mara's 4 keeps hers the app's own)
     lee = db.x("INSERT INTO trusts(url, name, own, score, verified_commit) VALUES(?,?,?,?,?)", ("https://example.com/lee/r", "Lee", 0, 1, "abc")).lastrowid
     db.x("INSERT INTO reviews(trust_id, url, app, settings) VALUES(?,?,?,?)", (lee, KEEPASSXC, "KeePassXC", json.dumps({"flatpak": "org.example.Other"})))
     [both] = ch.more_cards(KEEPASSXC, RELEASES)
-    assert (both["linkedBy"], both["linkedSays"], both["recommended"]) == ("Kenji", "Recommended by 2 other trusts", False)
+    assert (both["linkedBy"], both["linkedSays"], both["recommended"]) == ("Kenji", "Recommended by Kenji (and 1 other)", False)
+    db.x("UPDATE trusts SET score=3 WHERE id=?", (lee,))
+    [both] = ch.more_cards(KEEPASSXC, RELEASES)
+    assert (both["linkedBy"], both["linkedSays"], both["recommended"]) == ("Lee", "Recommended by Lee (and 1 other)", False)
+    noor = db.x("INSERT INTO trusts(url, name, own, score, verified_commit) VALUES(?,?,?,?,?)", ("https://example.com/noor/r", "Noor", 0, 3, "abc")).lastrowid
+    db.x("INSERT INTO reviews(trust_id, url, app, settings) VALUES(?,?,?,?)", (noor, KEEPASSXC, "KeePassXC", json.dumps({"flatpak": "org.example.Other"})))
+    [three] = ch.more_cards(KEEPASSXC, RELEASES)
+    assert (three["linkedBy"], three["linkedSays"]) == ("Lee", "Recommended by Lee (and 2 others)")        # (a tie at 3: by name)
+    db.x("DELETE FROM reviews WHERE trust_id=?", (noor,))
+    db.x("DELETE FROM trusts WHERE id=?", (noor,))
     db.x("DELETE FROM reviews WHERE trust_id=?", (lee,))
     db.x("DELETE FROM trusts WHERE id=?", (lee,))
     assert other["recommended"] is False and "recommendedBy" not in other and other["state"] == "unchecked" and other["version"] == "3.0"

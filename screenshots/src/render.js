@@ -2394,10 +2394,12 @@ function radio(x, cy, on, T) {
 }
 // Install options with channels: Flathub, the release's AppImage and the distro's package (R16.3)
 // o.more: other Trusts link other channels, which wait behind a link under the last card (R4.9.2)
+// o.shown: that link was clicked, and their cards are in its place: the app's own here are Flathub and the AppImage,
+// then a Flatpak one Trust links and a package two do
 function installChannelsDialog(T, o = {}) {
   let s = catalogView(T, { detail: 'localsend' });
   s += scrim(T);
-  const a = APPS.localsend, dw = 700, dh = 596 + (o.more ? 26 : 0), dx = (W - dw) / 2, dy = (H - dh) / 2, x0 = dx + 30, iw = dw - 60;
+  const a = APPS.localsend, dw = 700, dh = 596 + (o.more ? 26 : 0) + (o.shown ? 102 : 0), dx = (W - dw) / 2, dy = (H - dh) / 2, x0 = dx + 30, iw = dw - 60;
   s += rect(dx, dy, dw, dh, 20, T.surface, { filter: 'lift' });
   s += appIconArt(x0, dy + 28, 40, a, T);
   s += text(x0 + 54, dy + 55, 'Install LocalSend 1.18.2', { size: 20, weight: 700, fill: T.text });
@@ -2412,10 +2414,16 @@ function installChannelsDialog(T, o = {}) {
     { kind: 'AppImage', pills: [['Portable', T.okSoft, T.ok], ['GitHub release', T.track, T.muted]], size: '92 MB',
       mono: 'LocalSend-1.18.2-linux-x86-64.AppImage',
       desc: 'Runs from your install folder; no admin password. Updates replace the file.' },
+    ...(o.shown ? [
+      { kind: 'flathub-beta', pills: [['Flatpak', T.track, T.muted]], size: '49 MB',
+        mono: 'org.localsend.localsend_app · 1.19.0-beta.2',
+        desc: 'Sandboxed · per user, no admin password',
+        foot: [['Recommended by kenji-mori / app-reviews', T.accent]] }] : []),
     { kind: 'Ubuntu package', pills: [['System package', T.track, T.muted], ['universe', T.track, T.muted]], size: '41 MB',
       mono: 'localsend 1.14.0-1 · apt',
       desc: 'Installed for all users with apt; needs your admin password. Ubuntu’s updates keep it current.',
-      foot: [['4 releases behind the project (1.18.2)', T.faint]] },
+      foot: o.shown ? [['Recommended by desk-collective / reviews (and 1 other)', T.accent], ['\u00a0· 4 releases behind the project (1.18.2)', T.faint]]
+        : [['4 releases behind the project (1.18.2)', T.faint]] },
   ];
   cards.forEach(c => {
     const ch = c.foot ? 94 : 76;
@@ -2791,6 +2799,7 @@ const SCREENS = [
   // Package channels and versioned reviews (R16, R10.3)
   ['C10-install-channels', withData({ APPS: { localsend: { ver: '1.18.2' } }, INSTALLED: { localsend: null }, STATE: { localsend: null } }, T => installChannelsDialog(T)), ['dark', 'light']],
   ['C17-install-more-channels', withData({ APPS: { localsend: { ver: '1.18.2' } }, INSTALLED: { localsend: null }, STATE: { localsend: null } }, T => installChannelsDialog(T, { more: true })), ['dark', 'light']],
+  ['C18-install-more-channels-shown', withData({ APPS: { localsend: { ver: '1.18.2' } }, INSTALLED: { localsend: null }, STATE: { localsend: null } }, T => installChannelsDialog(T, { shown: true })), ['dark', 'light']],
   ['A17-apps-detail-system-updated', systemUpdatedScene, ['dark']],
   ['A18-apps-version-avoided', versionAvoidedScene, ['dark']],
   ['A19-review-dialog-version', withData({ APPS: { localsend: { ver: '2.0.1' } }, INSTALLED: { localsend: { from: '2.0.1', type: 'Flatpak' } } },

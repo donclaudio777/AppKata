@@ -3972,11 +3972,27 @@ def test_the_channels_other_trusts_link_are_apart_from_the_apps_own_and_are_chec
     assert others() == [("flatpak", aid, "Kenji", "trust"), ("package", "localsend", "Kenji", "trust"), ("package", "localsend-nightly", "Lee", "trust")]
     assert others("dnf") == [("flatpak", aid, "Kenji", "trust"), ("package", "localsend-rpm", "Kenji", "trust")]
     assert others("") == [("flatpak", aid, "Kenji", "trust")]
-    # ...and each names every Trust that links it, for its card's words: "Recommended by <Trust>", or by how many
-    by = {link.value: link.extra["by"] for link in channels.other_links(db, url, channels.links(db, url, None, "apt"), "apt")}
+    # ...and each names every Trust that links it, for its card's words: "Recommended by <Trust>", and where several
+    # link it, that of the highest Score with how many others (the owner's walk thru of Jan 2)
+    def linked_by():
+        return {link.value: (link.via, link.extra["by"]) for link in channels.other_links(db, url, channels.links(db, url, None, "apt"), "apt")}
+    by = {value: names for value, (_via, names) in linked_by().items()}
     assert by == {aid: ["Kenji", "Lee"], "localsend": ["Kenji"], "localsend-nightly": ["Lee"]}
-    assert [channels.recommended_by(names) for names in by.values()] == ["Recommended by 2 other trusts", "Recommended by Kenji", "Recommended by Lee"]
-    assert channels.recommended_by(["<b>A</b>", "B", "C"]) == "Recommended by 3 other trusts" and channels.recommended_by(["<b>A</b>"]) == "Recommended by <b>A</b>"
+    assert [channels.recommended_by(names) for names in by.values()] == ["Recommended by Kenji (and 1 other)", "Recommended by Kenji", "Recommended by Lee"]
+    assert channels.recommended_by(["<b>A</b>", "B", "C"]) == "Recommended by <b>A</b> (and 2 others)" and channels.recommended_by(["<b>A</b>"]) == "Recommended by <b>A</b>"
+    # three Trusts: the one added last has the highest Score (4 to Kenji's 3 and Lee's 1), so the card is its
+    zed = trust("Zed", 4, {"flatpak": aid})
+    assert linked_by()[aid] == ("Zed", ["Zed", "Kenji", "Lee"]) and channels.recommended_by(linked_by()[aid][1]) == "Recommended by Zed (and 2 others)"
+    # a tie in Score goes to the picker's order, which is by name then: Abe's 4 before Zed's 4
+    abe = trust("Abe", 4, {"flatpak": aid})
+    assert linked_by()[aid] == ("Abe", ["Abe", "Zed", "Kenji", "Lee"]) and channels.recommended_by(linked_by()[aid][1]) == "Recommended by Abe (and 3 others)"
+    # ...and a lower Score is after, whatever its name: Abe's 2 after Zed's 4 and Kenji's 3
+    db.x("UPDATE trusts SET score=2 WHERE id=?", (abe,))
+    assert linked_by()[aid] == ("Zed", ["Zed", "Kenji", "Abe", "Lee"])
+    for tid in (zed, abe):
+        db.x("DELETE FROM reviews WHERE trust_id=?", (tid,))
+        db.x("DELETE FROM trusts WHERE id=?", (tid,))
+    assert linked_by()[aid] == ("Kenji", ["Kenji", "Lee"])
     # the app's own link is none of them: the user's, and the picked Trust's
     db.x("UPDATE sources SET settings=?", (json.dumps({"flatpak": aid}),))
     assert others() == [("package", "localsend", "Kenji", "trust"), ("package", "localsend-nightly", "Lee", "trust")]

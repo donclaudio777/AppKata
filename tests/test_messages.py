@@ -146,12 +146,13 @@ def test_every_code_has_its_words_in_the_one_table_and_the_table_holds_nothing_n
     assert [wording.say(sandbox.CARD_CURRENT), wording.say(sandbox.CARD_TRUST, trust="<b>Desk</b>"), wording.say(sandbox.CARD_OTHER_STRICTER, other="Careful"),
             wording.say(sandbox.CARD_OTHERS_STRICTER), wording.say(sandbox.WHAT_CHANGES)] == [
         "Your current settings", "<b>Desk</b> recommends", "Careful recommends stricter settings", "Other trusts recommend stricter settings", "What changes"]
-    # (and what the card of a channel other Trusts link says of them, R4.9.2: one Trust's name, or how many)
+    # (and what the card of a channel other Trusts link says of them, R4.9.2: one Trust's name, with how many others)
     linked = _constants(channels, "label.channel-")
     assert {code: wording.MESSAGES.names(code) for code in linked.values()} == {
-        "label.channel-recommended-by": {"trust"}, "label.channel-recommended-by-others": {"n"}}
-    assert [wording.say(channels.RECOMMENDED_BY_OTHERS, n=n) for n in (1, 2, 12)] == [
-        "Recommended by 1 other trust", "Recommended by 2 other trusts", "Recommended by 12 other trusts"]
+        "label.channel-recommended-by": {"trust"}, "label.channel-recommended-by-and-others": {"trust", "n"}}
+    assert [wording.say(channels.RECOMMENDED_BY_AND_OTHERS, trust="<b>Desk</b>", n=n) for n in (1, 2, 12)] == [
+        "Recommended by <b>Desk</b> (and 1 other)", "Recommended by <b>Desk</b> (and 2 others)", "Recommended by <b>Desk</b> (and 12 others)"]
+    assert not [code for code in wording.TABLE if code.endswith("recommended-by-others")]
     assert not [code for code in wording.TABLE if code.startswith("question.sandbox-line")] and not hasattr(sandbox, "stricter_lines")
     assert sandbox.difference_chips(tight, wide) == ([["~/Notes", "folder", "track"], ["Network", "globe", "track"]], [["~/Notes · read-only", "folder", "track"]])
     named = {**sandbox.resolve_template("media-player"), "mpris_name": "org.mpris.MediaPlayer2.vlc"}

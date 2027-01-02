@@ -137,9 +137,10 @@ TABLE = {
     "label.sandbox-every-media-player-name": "Every media-player name",
     "label.sandbox-media-player-name": "Media-player name {name}",
     # What the install dialog's card of a channel that only other Trusts link says of them, once "Show additional
-    # channels…" is clicked (R4.9.2, channels.recommended_by): {trust} the one Trust's name, {n} how many link it.
+    # channels…" is clicked (R4.9.2, channels.recommended_by): {trust} the name of the Trust with the highest Score
+    # among those that link it, {n} how many other Trusts link it too.
     "label.channel-recommended-by": "Recommended by {trust}",
-    "label.channel-recommended-by-others": "Recommended by {n, plural, one {# other trust} other {# other trusts}}",
+    "label.channel-recommended-by-and-others": "Recommended by {trust} {n, plural, one {(and # other)} other {(and # others)}}",
 
     # The install dialog's line where a Trust picked in "Settings recommended by" couldn't be shown (R4.9.2): {trust} as
     # the picker names it ("You", "Your review", a Trust's name), {cause} what kept its plan from being made.

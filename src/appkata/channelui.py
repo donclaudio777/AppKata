@@ -174,7 +174,7 @@ class Channels:
         """The cards of the channels other Trusts link for the app (channels.other_links), which the install dialog
         shows once "Show additional channels…" is clicked (R4.9.2; the owner's decision, #1158). Each as a channel's
         card is (R16.3.1), with its own link's check and facts, "linkedBy" the Trust whose line it is and "linkedSays"
-        the card's words of who links it ("Recommended by <Trust>", or by how many: channels.recommended_by), never
+        the card's words of who links it ("Recommended by <Trust>", with "(and 1 other)" where several do: channels.recommended_by), never
         Recommended, and "unavailable" as the app's own Flatpak card has it (R16.3.4). None in the tour, whose
         channel facts are made up."""
         if not self.enabled or self.fake:

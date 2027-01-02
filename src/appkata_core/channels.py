@@ -150,8 +150,9 @@ def other_links(db: DB, url: str, found: dict[str, Link], mgr: str | None = None
     offers them behind "Show additional channels…" (R4.9.2; the owner's decision, #1158). Each Trust but that one,
     in the order the dialog lists them (yours, then by Score, then name), as its review has the lines for the
     version being installed; only a Trust that is yours or whose file was verified, as for every line read. A
-    channel two Trusts link is the first one's, and `extra["by"]` names each Trust that links it, in that order,
-    for the words of its card (:func:`recommended_by`)."""
+    channel several Trusts link is the first one's, and `extra["by"]` names each Trust that links it, in that order,
+    for the words of its card (:func:`recommended_by`): so its first is the one with the highest Score among them,
+    a tie going to the picker's order."""
     from .catalog import recommender, reviewers_of
     mgr = manager() if mgr is None else mgr
     one = recommender(db, url, "linux")
@@ -186,16 +187,17 @@ def other_links(db: DB, url: str, found: dict[str, Link], mgr: str | None = None
 
 
 # The codes of what a card of such a channel says of who links it (R4.9.2; their words are wording.TABLE's): the one
-# Trust, or how many where several do.
-RECOMMENDED_BY, RECOMMENDED_BY_OTHERS = "label.channel-recommended-by", "label.channel-recommended-by-others"
+# Trust, or the first of several with how many others.
+RECOMMENDED_BY, RECOMMENDED_BY_AND_OTHERS = "label.channel-recommended-by", "label.channel-recommended-by-and-others"
 
 
 def recommended_by(names: list[str]) -> str:
-    """What the card of a channel other Trusts link says of them (:func:`other_links`' `extra["by"]`): "Recommended
-    by <Trust>", or "Recommended by 2 other trusts" where several link it (the owner's walk thru of Jan 1, item 6;
-    it said "Linked by <Trust>", the first one's name)."""
+    """What the card of a channel other Trusts link says of them (:func:`other_links`' `extra["by"]`, the highest
+    Score's first): "Recommended by <Trust>", and where several link it "Recommended by <Trust> (and 1 other)" or
+    "(and 2 others)", the first Trust's name with how many more (the owner's walk thru of Jan 2; it said
+    "Recommended by 2 other trusts", which named none of them)."""
     from .wording import say
-    return say(RECOMMENDED_BY, trust=names[0]) if len(names) == 1 else say(RECOMMENDED_BY_OTHERS, n=len(names))
+    return say(RECOMMENDED_BY, trust=names[0]) if len(names) == 1 else say(RECOMMENDED_BY_AND_OTHERS, trust=names[0], n=len(names) - 1)
 
 
 def recommended_channel(db: DB, url: str) -> tuple[str, str]:
