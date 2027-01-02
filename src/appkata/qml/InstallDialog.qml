@@ -218,12 +218,28 @@ Dialog {
     // The Sandbox settings dialog, shown for `ask` (a plan's `sandbox.ask`): "Your current settings", which is the
     // Sandbox card as it stands here, then the cards of `ask` that would change it, each with what it changes
     // against the card (backend.sandboxChoices). False, and no dialog, where none would change anything.
+    // At a pick (`p`, the picked Trust's plan) the current settings are what the pick leaves on the card: see cardAfter.
     function offerSandbox(ask, p) {
-        const found = backend.sandboxChoices(plan.url, ask, sbxGrants)
+        const now = p ? cardAfter(p) : { grants: sbxGrants, chips: sbxChips }
+        if (!now.grants) return false
+        const found = backend.sandboxChoices(plan.url, ask, now.grants)
         if (!found.cards.length) return false
         asking = { plan: p, opening: !p, ask: ask, cards: found.cards }
-        chooser.ask([Object.assign({ chips: sbxChips }, found.current)].concat(found.cards), found.labels)
+        chooser.ask([Object.assign({ chips: now.chips }, found.current)].concat(found.cards), found.labels)
         return true
+    }
+    // The Sandbox card as a pick of the plan `p` leaves it where "Your current settings" is chosen, its {grants,
+    // chips}: the card as it stands where it holds a choice (picked_ keeps one), else the plan's own card for the
+    // kind that plan shows, since show() sets the kind back and an untouched card follows it. The cards were told
+    // against the card of the plan before: with no Sandbox card there (a package or a channel card chosen) that was
+    // a blank set nothing shows or runs, so a widening of the level wasn't under Adds and "Your current settings"
+    // had no chips; and with the kind changed on an untouched card it was the other kind's set, which the pick then
+    // took off the card (#1164's review, P1-1).
+    function cardAfter(p) {
+        if (sbx && (sandboxTouched || sandboxPut || savedSbx)) return { grants: sbxGrants, chips: sbxChips }
+        const s = p.sandbox, e = s.byKind ? s.byKind[(p.kind ? p.kind.choice || p.kind.detected : "") || "gui"] : null
+        if ((e ? e.level : s.level) === "off") return { grants: ({ level: "off" }), chips: [["No sandbox", "ban", "warn"]] }
+        return e ? { grants: e.grants, chips: e.chips } : { grants: s.grants, chips: s.chips }
     }
     // the pick made: the plan shown, with the card as it was (`put` null) or as an answer put it
     function picked_(p, put, answered) {

@@ -2524,6 +2524,92 @@ def test_a_pick_after_the_kind_was_changed_leaves_an_untouched_sandbox_card_on_t
     assert installs[-1][2]["sandbox"] == {"template": "media-player", "overrides": {}} and installs[-1][2]["optionsFrom"] == alice
 
 
+# #1164's review, P1-1 (Med). The Sandbox settings dialog of a pick told its cards against the Sandbox card of the plan
+# before the pick. How it slipped past: every test of the dialog opened it from a plan with a Sandbox card whose kind
+# the pick didn't move, so "the card as it stands" and "the card the pick leaves" were one set. The class is a
+# comparison whose baseline isn't what the user keeps by declining; here the baseline is what "Your current settings"
+# leaves on the card (InstallDialog's cardAfter), checked in the two cases where the two differ, and sandboxChoices
+# refuses a missing baseline (test_sandbox_choices_with_no_current_settings_gives_no_cards).
+def test_a_pick_from_a_plan_with_no_sandbox_card_tells_the_cards_against_the_card_the_pick_leaves(ui, be, monkeypatch):
+    from PySide6.QtCore import QObject
+    alice, bob, dee, plan = _trusts_of_demo(be, monkeypatch)
+    root, own = be._app_options(URL).root, be._app_options(URL).own
+    dlg = _dialog(ui, "install")
+    ask = dlg.findChild(QObject, "sandboxChoice")
+    # Dee's plan chooses a package: no Sandbox card, and nothing for the cards to be told against
+    packaged = plan(dee)
+    packaged["cards"] = [{"channel": "release", "category": "system", "kind": "rpm", "label": ".rpm package", "name": "demo-1.0.x86_64.rpm"}]
+    packaged["sandbox"] = {"applicable": False}
+    _call(dlg, "openWith", packaged, False)
+    assert _prop(dlg, "sbx") is None and _prop(dlg, "sbxGrants") is None and _offered(ask) is None
+    # Alice picked, whose plan chooses the AppImage: its card is the Trusts' merge, Strict. That is "Your current
+    # settings", with its chips; Bob's Strict is that already, so no stricter card; and her Standard widens the level
+    merged = plan(alice)["sandbox"]
+    assert merged["level"] == "strict"
+    _pick_trust(dlg, str(alice))
+    assert _offered(ask) == [CURRENT, "Alice recommends"]
+    current, hers = _prop(ask, "cards")
+    assert [list(c) for c in current["chips"]] == merged["chips"] != []
+    adds, removes = sb.difference_chips(sb.resolve_template("strict"), sb.resolve_template("standard"), root, own)
+    assert ([list(c) for c in hers["adds"]], [list(c) for c in hers["removes"]]) == (adds, removes)
+    assert ["Standard", "shieldCheck", "ok"] in adds and removes == [["Strict · private home", "lock", "ok"]]
+    assert ["X11 apps (XWayland)", "panel", "track"] not in adds          # (both have it)
+    # "Your current settings" chosen: the card is the set the dialog drew for it
+    _choose(ask, "current")
+    assert _prop(dlg, "plan")["reviewer"] == alice and [list(c) for c in _prop(dlg, "sbxChips")] == merged["chips"]
+    assert not _prop(dlg, "sandboxTouched") and _prop(dlg, "sandboxPut") is None
+    dlg.close()
+    import reqdocs
+    assert ("at a pick of a Trust, the card as the pick leaves it when this is chosen, which is the picked Trust's values' own Sandbox card "
+            "where the card held no choice (the dialog showed none, for a package or a channel, or the app's kind, which a pick sets back, "
+            "was changed on it)") in " ".join(reqdocs.item("R4.9.2").split())
+
+
+def test_a_pick_after_the_kind_was_changed_tells_the_cards_against_the_kind_the_pick_leaves(ui, be, monkeypatch):
+    """P1-1's second case: the kind changed on an untouched card, then a pick. The pick sets the kind back, so the
+    current settings are that kind's card, not the command-line tool's the dialog showed before it."""
+    from PySide6.QtCore import QObject
+    alice, bob, dee, plan = _trusts_of_demo(be, monkeypatch, alice_says="- Sandbox (linux): off\n", bob_says="- Stable name: no\n")
+    dlg = _dialog(ui, "install")
+    ask = dlg.findChild(QObject, "sandboxChoice")
+    by_kind = plan(bob)["sandbox"]["byKind"]
+    assert by_kind["cli"]["template"] == "cli-tool" != by_kind["gui"]["template"] and by_kind["cli"]["chips"] != by_kind["gui"]["chips"]
+    _call(dlg, "openWith", plan(bob), False)
+    as_opened = [list(c) for c in _prop(dlg, "sbxChips")]
+    assert as_opened == by_kind["gui"]["chips"]
+    _pick(dlg, "kindSelect", "cli")
+    assert [list(c) for c in _prop(dlg, "sbxChips")] == by_kind["cli"]["chips"]
+    _pick_trust(dlg, str(alice))
+    assert _offered(ask) == [CURRENT, "Alice recommends"]
+    current, hers = _prop(ask, "cards")
+    assert [list(c) for c in current["chips"]] == as_opened, "the current settings were the command-line tool's, which the pick takes off the card"
+    assert ([list(c) for c in hers["adds"]], [list(c) for c in hers["removes"]]) == ([["No sandbox", "ban", "warn"]], [as_opened[0]])
+    _choose(ask, "current")
+    assert [list(c) for c in _prop(dlg, "sbxChips")] == as_opened and _prop(dlg, "appKindChoice") == ""
+    # a card with a choice on it stays through the pick, so it is the current settings
+    _call(dlg, "openWith", plan(bob), False)
+    _pick(dlg, "kindSelect", "cli")
+    _pick(dlg, "sandboxSelect", "media-player")
+    chosen = [list(c) for c in _prop(dlg, "sbxChips")]
+    _pick_trust(dlg, str(alice))
+    assert [list(c) for c in _prop(ask, "cards")[0]["chips"]] == chosen
+    _choose(ask, "current")
+    assert [list(c) for c in _prop(dlg, "sbxChips")] == chosen and _prop(dlg, "sandboxTpl") == "media-player"
+    dlg.close()
+
+
+def test_sandbox_choices_with_no_current_settings_gives_no_cards(be, monkeypatch, caplog):
+    """P1-1: no current settings were read as `{}`, a bare Standard set, and the cards told against it."""
+    alice, bob, dee, plan = _trusts_of_demo(be, monkeypatch)
+    asked = _asked(be, alice)
+    assert len(be.sandboxChoices(URL, asked, sb.to_json(sb.resolve_template("online-app")))["cards"]) == 2
+    for nothing in (None, {}):
+        caplog.clear()
+        found = be.sandboxChoices(URL, asked, nothing)
+        assert found["cards"] == [] and found["current"]["title"] == CURRENT
+        assert "with no current settings" in caplog.text
+
+
 def test_a_picked_trust_whose_plan_cant_be_made_is_said_under_the_picker_and_the_dialog_stays_as_it_was(ui, be, monkeypatch, caplog):
     """P3-14: a picked Trust's plan that came back with an error (the release's files couldn't be listed), or whose
     worker raised, was dropped without a word: the picker named the pick, then the Trust before again, and only

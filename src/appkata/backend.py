@@ -4163,11 +4163,18 @@ class Backend(QObject):
         `choice` (a plan's `sandbox.ask`, _sandbox_choice) against `current`, the grants of the Sandbox card as it
         stands in the dialog: each of the choice's cards that isn't the current settings already, with what
         choosing it changes, "adds" and "removes", as the card's own chips (sandbox.difference_chips). None left:
-        nothing would change, and the dialog isn't shown. With them the dialog's own words, from their codes."""
+        nothing would change, and the dialog isn't shown. With them the dialog's own words, from their codes.
+
+        No `current` (a dialog with no Sandbox card to tell them against) is refused: no cards, and a line in the
+        log. It was read as `{}`, which `normalize` makes a bare Standard set nothing shows or runs, and every card
+        was told against that (#1164's review, P1-1)."""
         from appkata_core import wording
         eff = self._app_options(url)
-        choice, now = _plain(choice) or {}, dict(_plain(current) or {})
+        choice, now = _plain(choice) or {}, _plain(current)
         cards = []
+        if not (isinstance(now, dict) and now.get("level")):
+            log.error("the Sandbox settings dialog's cards for %s were asked for with no current settings: none given", url)
+            choice = {}
         for c in (choice.get("trust"), choice.get("stricter")):
             if c and sandbox.differs(now, dict(c["grants"])):
                 adds, removes = sandbox.difference_chips(now, dict(c["grants"]), eff.root, eff.own)
